@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVAX Token Factory - Fuji Testnet</title>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #e84142 0%, #ff6b6b 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .network-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #e0e0e0;
+            z-index: 0;
+        }
+
+        .step-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+            z-index: 1;
+            color: #999;
+        }
+
+        .step-dot.completed {
+            background: #4caf50;
+            color: white;
+        }
+
+        .step-dot.active {
+            background: #667eea;
+            color: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .hint {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .wallet-status {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .status-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .success-message {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .token-preview {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .preview-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .preview-row:last-child {
+            border-bottom: none;
+        }
+
+        .preview-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .preview-value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .contract-link {
+            color: #667eea;
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .contract-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Token Factory Wizard</h1>
+            <div class="network-badge">Avalanche Fuji Testnet</div>
+        </div>
+
+        <div class="content">
+            <div class="step-indicator">
+                <div class="step-dot active" id="dot1">1</div>
+                <div class="step-dot" id="dot2">2</div>
+                <div class="step-dot" id="dot3">3</div>
+                <div class="step-dot" id="dot4">4</div>
+            </div>
+
+            <!-- Step 1: Connect Wallet -->
+            <div class="step active" id="step1">
+                <h2>Step 1: Connect Wallet</h2>
+                <div class="info-box">
+                    <strong>Network:</strong> Avalanche Fuji Testnet<br>
+                    <strong>Chain ID:</strong> 43113<br>
+                    <strong>RPC URL:</strong> https://api.avax-test.network/ext/bc/C/rpc
+                </div>
+
+                <div id="walletStatus" class="wallet-status" style="display:none;">
+                    <div class="status-row">
+                        <span>Connected Account:</span>
+                        <span id="accountAddress">-</span>
+                    </div>
+                    <div class="status-row">
+                        <span>AVAX Balance:</span>
+                        <span id="avaxBalance">-</span>
+                    </div>
+                    <div class="status-row">
+                        <span>USDC Balance:</span>
+                        <span id="usdcBalance">-</span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="connectWallet()">Connect MetaMask</button>
+                    <button class="btn-primary" onclick="nextStep()" id="step1Next" disabled>Next</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Token Details -->
+            <div class="step" id="step2">
+                <h2>Step 2: Token Details</h2>
+                
+                <div class="form-group">
+                    <label>Token Name</label>
+                    <input type="text" id="tokenName" placeholder="My Awesome Token" maxlength="32">
+                    <div class="hint">1-32 characters</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Token Symbol</label>
+                    <input type="text" id="tokenSymbol" placeholder="MAT" maxlength="10">
+                    <div class="hint">1-10 characters (e.g., BTC, ETH)</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Decimals</label>
+                    <select id="tokenDecimals">
+                        <option value="18" selected>18 (Standard)</option>
+                        <option value="6">6 (USDC-like)</option>
+                        <option value="8">8 (BTC-like)</option>
+                    </select>
+                    <div class="hint">Most tokens use 18 decimals</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Initial Supply</label>
+                    <input type="number" id="tokenSupply" placeholder="1000000" min="1">
+                    <div class="hint">Total tokens to mint (will be multiplied by 10^decimals)</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Pauser Address</label>
+                    <input type="text" id="pauserAddress" placeholder="0x...">
+                    <div class="hint">Address that can pause/unpause the token</div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="prevStep()">Back</button>
+                    <button class="btn-primary" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Review & Approve -->
+            <div class="step" id="step3">
+                <h2>Step 3: Review & Approve USDC</h2>
+
+                <div class="token-preview" id="tokenPreview"></div>
+
+                <div class="info-box">
+                    <strong>Deployment Fee:</strong> $20 USDC<br>
+                    You need to approve the factory contract to spend 20 USDC from your wallet.
+                </div>
+
+                <div id="approvalStatus"></div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="prevStep()">Back</button>
+                    <button class="btn-primary" onclick="approveUSDC()" id="approveBtn">Approve USDC</button>
+                    <button class="btn-primary" onclick="nextStep()" id="step3Next" disabled>Next</button>
+                </div>
+            </div>
+
+            <!-- Step 4: Deploy Token -->
+            <div class="step" id="step4">
+                <h2>Step 4: Deploy Your Token</h2>
+
+                <div class="token-preview" id="finalPreview"></div>
+
+                <div id="deploymentStatus"></div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="prevStep()">Back</button>
+                    <button class="btn-primary" onclick="deployToken()" id="deployBtn">Deploy Token</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Avalanche Fuji Testnet Configuration
+        const FUJI_CONFIG = {
+            chainId: '0xa869', // 43113 in hex
+            chainName: 'Avalanche Fuji Testnet',
+            nativeCurrency: {
+                name: 'AVAX',
+                symbol: 'AVAX',
+                decimals: 18
+            },
+            rpcUrls: ['https://api.avax-test.network/ext/bc/C/rpc'],
+            blockExplorerUrls: ['https://testnet.snowtrace.io/']
+        };
+
+        // Contract addresses (Replace with your deployed contracts)
+        const USDC_ADDRESS = '0x5425890298aed601595a70AB815c96711a31Bc65'; // Fuji USDC
+        const FACTORY_ADDRESS = 'YOUR_FACTORY_ADDRESS_HERE'; // Deploy factory first
+
+        const FACTORY_ABI = [
+            "function createToken(string memory name_, string memory symbol_, uint8 decimals_, uint256 initialSupply_, address pauser_) external returns (address)",
+            "function getTotalTokens() external view returns (uint256)",
+            "function getTokensByCreator(address creator) external view returns (address[] memory)",
+            "event TokenCreated(address indexed tokenAddress, address indexed creator, address indexed pauser, string name, string symbol, uint8 decimals, uint256 initialSupply, uint256 timestamp)"
+        ];
+
+        const ERC20_ABI = [
+            "function approve(address spender, uint256 amount) external returns (bool)",
+            "function allowance(address owner, address spender) external view returns (uint256)",
+            "function balanceOf(address account) external view returns (uint256)",
+            "function decimals() external view returns (uint8)"
+        ];
+
+        let provider;
+        let signer;
+        let userAddress;
+        let currentStep = 1;
+
+        async function connectWallet() {
+            try {
+                if (typeof window.ethereum === 'undefined') {
+                    alert('Please install MetaMask!');
+                    return;
+                }
+
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                
+                // Request account access
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                
+                // Check if on correct network
+                const network = await provider.getNetwork();
+                if (network.chainId !== 43113) {
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: FUJI_CONFIG.chainId }],
+                        });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [FUJI_CONFIG],
+                            });
+                        }
+                    }
+                }
+
+                signer = provider.getSigner();
+                userAddress = await signer.getAddress();
+
+                // Get balances
+                const avaxBalance = await provider.getBalance(userAddress);
+                const usdcContract = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, provider);
+                const usdcBalance = await usdcContract.balanceOf(userAddress);
+                const usdcDecimals = await usdcContract.decimals();
+
+                // Update UI
+                document.getElementById('walletStatus').style.display = 'block';
+                document.getElementById('accountAddress').textContent = 
+                    userAddress.slice(0, 6) + '...' + userAddress.slice(-4);
+                document.getElementById('avaxBalance').textContent = 
+                    parseFloat(ethers.utils.formatEther(avaxBalance)).toFixed(4) + ' AVAX';
+                document.getElementById('usdcBalance').textContent = 
+                    parseFloat(ethers.utils.formatUnits(usdcBalance, usdcDecimals)).toFixed(2) + ' USDC';
+
+                document.getElementById('step1Next').disabled = false;
+                document.getElementById('pauserAddress').value = userAddress;
+
+            } catch (error) {
+                console.error(error);
+                alert('Failed to connect wallet: ' + error.message);
+            }
+        }
+
+        function updateStepIndicator() {
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`dot${i}`);
+                dot.classList.remove('active', 'completed');
+                if (i < currentStep) dot.classList.add('completed');
+                if (i === currentStep) dot.classList.add('active');
+            }
+        }
+
+        function nextStep() {
+            if (currentStep === 2) {
+                if (!validateTokenDetails()) return;
+                updatePreview();
+            }
+            
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            currentStep++;
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            updateStepIndicator();
+
+            if (currentStep === 3) {
+                updatePreview();
+            } else if (currentStep === 4) {
+                updateFinalPreview();
+            }
+        }
+
+        function prevStep() {
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            currentStep--;
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            updateStepIndicator();
+        }
+
+        function validateTokenDetails() {
+            const name = document.getElementById('tokenName').value;
+            const symbol = document.getElementById('tokenSymbol').value;
+            const supply = document.getElementById('tokenSupply').value;
+            const pauser = document.getElementById('pauserAddress').value;
+
+            if (!name || name.length < 1 || name.length > 32) {
+                alert('Token name must be 1-32 characters');
+                return false;
+            }
+            if (!symbol || symbol.length < 1 || symbol.length > 10) {
+                alert('Token symbol must be 1-10 characters');
+                return false;
+            }
+            if (!supply || supply <= 0) {
+                alert('Initial supply must be greater than 0');
+                return false;
+            }
+            if (!ethers.utils.isAddress(pauser)) {
+                alert('Invalid pauser address');
+                return false;
+            }
+            return true;
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('tokenName').value;
+            const symbol = document.getElementById('tokenSymbol').value;
+            const decimals = document.getElementById('tokenDecimals').value;
+            const supply = document.getElementById('tokenSupply').value;
+            const pauser = document.getElementById('pauserAddress').value;
+
+            const preview = `
+                <div class="preview-row">
+                    <span class="preview-label">Token Name:</span>
+                    <span class="preview-value">${name}</span>
+                </div>
+                <div class="preview-row">
+                    <span class="preview-label">Symbol:</span>
+                    <span class="preview-value">${symbol}</span>
+                </div>
+                <div class="preview-row">
+                    <span class="preview-label">Decimals:</span>
+                    <span class="preview-value">${decimals}</span>
+                </div>
+                <div class="preview-row">
+                    <span class="preview-label">Initial Supply:</span>
+                    <span class="preview-value">${supply} ${symbol}</span>
+                </div>
+                <div class="preview-row">
+                    <span class="preview-label">Pauser:</span>
+                    <span class="preview-value">${pauser.slice(0, 10)}...${pauser.slice(-8)}</span>
+                </div>
+            `;
+            document.getElementById('tokenPreview').innerHTML = preview;
+        }
+
+        function updateFinalPreview() {
+            updatePreview();
+            document.getElementById('finalPreview').innerHTML = document.getElementById('tokenPreview').innerHTML;
+        }
+
+        async function approveUSDC() {
+            try {
+                document.getElementById('approveBtn').disabled = true;
+                document.getElementById('approvalStatus').innerHTML = 
+                    '<div class="info-box">Approving USDC... Please confirm the transaction in MetaMask.</div>';
+
+                const usdcContract = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, signer);
+                const amount = ethers.utils.parseUnits('20', 6); // 20 USDC
+
+                const tx = await usdcContract.approve(FACTORY_ADDRESS, amount);
+                document.getElementById('approvalStatus').innerHTML = 
+                    '<div class="info-box">Waiting for confirmation... <span class="loading"></span></div>';
+                
+                await tx.wait();
+                
+                document.getElementById('approvalStatus').innerHTML = 
+                    '<div class="success-message">USDC approved successfully!</div>';
+                document.getElementById('step3Next').disabled = false;
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('approvalStatus').innerHTML = 
+                    `<div class="error-message">Approval failed: ${error.message}</div>`;
+                document.getElementById('approveBtn').disabled = false;
+            }
+        }
+
+        async function deployToken() {
+            try {
+                document.getElementById('deployBtn').disabled = true;
+                document.getElementById('deploymentStatus').innerHTML = 
+                    '<div class="info-box">Deploying token... Please confirm the transaction in MetaMask.</div>';
+
+                const factoryContract = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, signer);
+                
+                const name = document.getElementById('tokenName').value;
+                const symbol = document.getElementById('tokenSymbol').value;
+                const decimals = parseInt(document.getElementById('tokenDecimals').value);
+                const supply = document.getElementById('tokenSupply').value;
+                const pauser = document.getElementById('pauserAddress').value;
+
+                const supplyWithDecimals = ethers.utils.parseUnits(supply, decimals);
+
+                const tx = await factoryContract.createToken(
+                    name,
+                    symbol,
+                    decimals,
+                    supplyWithDecimals,
+                    pauser
+                );
+
+                document.getElementById('deploymentStatus').innerHTML = 
+                    '<div class="info-box">Waiting for confirmation... <span class="loading"></span></div>';
+                
+                const receipt = await tx.wait();
+                
+                // Get token address from event
+                const event = receipt.events.find(e => e.event === 'TokenCreated');
+                const tokenAddress = event.args.tokenAddress;
+
+                document.getElementById('deploymentStatus').innerHTML = `
+                    <div class="success-message">
+                        <strong>Token deployed successfully!</strong><br><br>
+                        <div class="preview-row">
+                            <span class="preview-label">Token Address:</span>
+                            <span class="preview-value">
+                                <a href="https://testnet.snowtrace.io/address/${tokenAddress}" 
+                                   target="_blank" class="contract-link">${tokenAddress}</a>
+                            </span>
+                        </div>
+                        <div class="preview-row">
+                            <span class="preview-label">Transaction:</span>
+                            <span class="preview-value">
+                                <a href="https://testnet.snowtrace.io/tx/${tx.hash}" 
+                                   target="_blank" class="contract-link">${tx.hash.slice(0, 20)}...</a>
+                            </span>
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('deploymentStatus').innerHTML = 
+                    `<div class="error-message">Deployment failed: ${error.message}</div>`;
+                document.getElementById('deployBtn').disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
